@@ -1401,6 +1401,16 @@ pub fn convert_pack(
         )?;
     }
     report.compatibility.warnings.extend(sky_notes);
+    crate::compat::particles::migrate(
+        &root,
+        src_format,
+        options.tgt_format,
+        options
+            .target_version
+            .as_deref()
+            .unwrap_or(&version_label_of(options.tgt_format)),
+        &mut report.assets,
+    )?;
     crate::builtin_overlays::apply(
         &root,
         options

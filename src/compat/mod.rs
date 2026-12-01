@@ -28,6 +28,7 @@ mod model_integrity;
 mod modern_gui;
 pub(crate) mod modern_items;
 pub(crate) mod native_cit;
+pub(crate) mod particles;
 mod netherite;
 mod players;
 pub mod properties;

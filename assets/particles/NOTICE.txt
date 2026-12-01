@@ -1,0 +1,3 @@
+Reference particle atlases from the official Minecraft Java Edition 1.8.9, 1.12.2 and 1.13.2 clients.
+They supply unaffected vanilla tiles when the input pack has no legacy atlas.
+Original Minecraft artwork is copyright Mojang Studios / Microsoft and is not covered by the source license.
