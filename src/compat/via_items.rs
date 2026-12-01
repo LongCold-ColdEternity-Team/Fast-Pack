@@ -516,13 +516,35 @@ fn tags(root: &Path, carrier: &str, rules: &[(Rule, String)]) -> Result<()> {
     write(root, &chime, &definition)
 }
 
+// The item conversion templates only cover a subset of Via's carriers.
+static CARRIER_DEFINITIONS: LazyLock<BTreeMap<u32, BTreeMap<String, Value>>> =
+    LazyLock::new(|| {
+        serde_json::from_str(include_str!("../../assets/via-items/carrier-definitions.json"))
+            .expect("协议载体物品定义参考表无效")
+    });
+
+fn carrier_definition(target: u32, name: &str) -> Option<Value> {
+    super::modern_items::definition_reference(target, name).or_else(|| {
+        CARRIER_DEFINITIONS
+            .range(..=target)
+            .rev()
+            .find_map(|(_, definitions)| definitions.get(name))
+            .cloned()
+    })
+}
+
 fn modern(root: &Path, target: u32, carrier: &str, rules: &[(Rule, String)]) -> Result<()> {
     let path = root.join(format!("assets/minecraft/items/{carrier}.json"));
     let saved = root.join(format!("fastpack/via-bridge/definitions/{carrier}.json"));
     let entry = format!("minecraft:item/{carrier}");
     let provided = model_path(root, &entry).is_some_and(|path| path.pack_is_file());
-    let native = super::modern_items::definition_reference(target, carrier)
-        .unwrap_or_else(|| json!({"model":{"type":"minecraft:model","model":entry}}));
+    let native = match carrier_definition(target, carrier) {
+        Some(native) => native,
+        None if provided || super::model_integrity::native_model(target, &entry).is_some() => {
+            json!({"model":{"type":"minecraft:model","model":entry}})
+        }
+        None => return Ok(()),
+    };
     let default = if provided {
         json!({"model":{"type":"minecraft:model","model":entry}})
     } else {
@@ -595,13 +617,21 @@ mod modern_tests {
     #[test]
     fn carrier_fallback_uses_target_definition_and_repairs_previous_generic_entries() {
         let work = tempfile::tempdir().unwrap();
-        for name in ["end_stone", "granite", "diorite", "smooth_sandstone"] {
+        for (target, name, expected) in [
+            (46, "end_stone", "minecraft:block/end_stone"),
+            (69, "end_stone", "minecraft:block/end_stone"),
+            (69, "granite", "minecraft:block/granite"),
+            (69, "diorite", "minecraft:block/diorite"),
+            (69, "smooth_sandstone", "minecraft:block/smooth_sandstone"),
+            (46, "oak_planks", "minecraft:block/oak_planks"),
+            (46, "birch_button", "minecraft:block/birch_button_inventory"),
+        ] {
             let saved = work
                 .path()
                 .join(format!("fastpack/via-bridge/definitions/{name}.json"));
             fs::create_dir_all(saved.parent().unwrap()).unwrap();
             fs::write(&saved, serde_json::to_vec(&json!({"model":{"type":"minecraft:model","model":format!("minecraft:item/{name}")}})).unwrap()).unwrap();
-            modern(work.path(), 69, name, &[]).unwrap();
+            modern(work.path(), target, name, &[]).unwrap();
             let value: Value = serde_json::from_slice(
                 &fs::read(
                     work.path()
@@ -612,9 +642,12 @@ mod modern_tests {
             .unwrap();
             assert_eq!(
                 value["model"]["fallback"]["fallback"]["model"],
-                format!("minecraft:block/{name}")
+                expected
             );
         }
+        let egg = carrier_definition(46, "camel_spawn_egg").unwrap();
+        assert_eq!(egg["model"]["model"], "minecraft:item/template_spawn_egg");
+        assert_eq!(egg["model"]["tints"].as_array().unwrap().len(), 2);
     }
 
     #[test]

@@ -1,5 +1,7 @@
 Minecraft Java resource models, textures and sounds belong to Mojang Studios / Microsoft.
 Official reference clients: Minecraft Java 1.20.1 and 26.4 snapshot 3.
+Supplemental carrier definitions come from the Java clients 1.21.4, 1.21.5,
+1.21.6, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2 and 26.3.
 These assets supply missing inventory and held-item appearances and sound resources.
 Minecraft is not affiliated with or endorsed by ColdEternity Team / Fast Pack.
 
